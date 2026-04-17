@@ -36,3 +36,7 @@ groups/global/*
 .nanoclaw/
 
 agents-sdk-docs
+
+# Task assistant
+task-assistant/.venv/
+task-assistant/.env
