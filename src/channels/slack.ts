@@ -118,8 +118,7 @@ export class SlackChannel implements Channel {
 
       // thread_ts present and different from ts means this is a threaded reply
       const threadTs = (msg as { thread_ts?: string }).thread_ts;
-      const threadId =
-        threadTs && threadTs !== msg.ts ? threadTs : undefined;
+      const threadId = threadTs && threadTs !== msg.ts ? threadTs : undefined;
 
       this.opts.onMessage(jid, {
         id: msg.ts,
@@ -222,7 +221,11 @@ export class SlackChannel implements Channel {
     // no-op: Slack Bot API has no typing indicator endpoint
   }
 
-  async addReaction(jid: string, messageId: string, emoji: string): Promise<void> {
+  async addReaction(
+    jid: string,
+    messageId: string,
+    emoji: string,
+  ): Promise<void> {
     try {
       await this.app.client.reactions.add({
         channel: jid.replace(/^slack:/, ''),
@@ -234,7 +237,11 @@ export class SlackChannel implements Channel {
     }
   }
 
-  async removeReaction(jid: string, messageId: string, emoji: string): Promise<void> {
+  async removeReaction(
+    jid: string,
+    messageId: string,
+    emoji: string,
+  ): Promise<void> {
     try {
       await this.app.client.reactions.remove({
         channel: jid.replace(/^slack:/, ''),

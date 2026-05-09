@@ -83,9 +83,7 @@ JSON.stringify({ success: true, title: ${JSON.stringify(params.title)}, list: ${
   return runJxa(script);
 }
 
-async function readReminders(params: {
-  list_name: string;
-}): Promise<string> {
+async function readReminders(params: { list_name: string }): Promise<string> {
   const lists = await listLists();
   if (!lists.includes(params.list_name)) {
     return JSON.stringify({
@@ -112,9 +110,7 @@ JSON.stringify(names.map(function(n, i) {
   return runJxa(script);
 }
 
-async function readByDate(params: {
-  filter: string;
-}): Promise<string> {
+async function readByDate(params: { filter: string }): Promise<string> {
   const today = new Date();
   let start: Date;
   let end: Date;

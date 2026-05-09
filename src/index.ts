@@ -297,7 +297,10 @@ async function processGroupMessages(chatJid: string): Promise<boolean> {
     channel
       .addReaction?.(chatJid, thinkingMsgId, THINKING_EMOJI)
       ?.catch((err) =>
-        logger.warn({ chatJid, thinkingMsgId, err }, 'Failed to add thinking reaction'),
+        logger.warn(
+          { chatJid, thinkingMsgId, err },
+          'Failed to add thinking reaction',
+        ),
       );
   }
 
@@ -338,7 +341,9 @@ async function processGroupMessages(chatJid: string): Promise<boolean> {
 
   await channel.setTyping?.(chatJid, false);
   if (thinkingMsgId) {
-    channel.removeReaction?.(chatJid, thinkingMsgId, THINKING_EMOJI)?.catch(() => {});
+    channel
+      .removeReaction?.(chatJid, thinkingMsgId, THINKING_EMOJI)
+      ?.catch(() => {});
   }
   if (idleTimer) clearTimeout(idleTimer);
 

@@ -180,8 +180,7 @@ export function startIpcWatcher(deps: IpcDeps): void {
               fs.writeFileSync(
                 resultFile,
                 JSON.stringify({
-                  error:
-                    err instanceof Error ? err.message : String(err),
+                  error: err instanceof Error ? err.message : String(err),
                 }),
               );
               fs.unlinkSync(filePath);
