@@ -383,6 +383,23 @@ async function runQuery(
   lastAssistantUuid?: string;
   closedDuringQuery: boolean;
 }> {
+  const googleCalendarMcpPath = mcpServerPath.replace('ipc-mcp-stdio.js', 'google-calendar-mcp.js');
+  const googleCalendarTokenPath = '/workspace/group/.google-calendar/token.json';
+  const hasGoogleCalendar =
+    fs.existsSync(googleCalendarTokenPath) &&
+    fs.existsSync(googleCalendarMcpPath);
+  if (hasGoogleCalendar) {
+    log('Google Calendar MCP server enabled');
+  }
+
+  const appleRemindersMcpPath = mcpServerPath.replace('ipc-mcp-stdio.js', 'apple-reminders-mcp.js');
+  const hasAppleReminders =
+    fs.existsSync(appleRemindersMcpPath) &&
+    fs.existsSync('/workspace/ipc/reminders');
+  if (hasAppleReminders) {
+    log('Apple Reminders MCP server enabled');
+  }
+
   const stream = new MessageStream();
   stream.push(prompt);
 
@@ -469,6 +486,8 @@ async function runQuery(
         'Skill',
         'NotebookEdit',
         'mcp__nanoclaw__*',
+        'mcp__google-calendar__*',
+        'mcp__apple-reminders__*',
       ],
       env: sdkEnv,
       permissionMode: 'bypassPermissions',
@@ -484,6 +503,22 @@ async function runQuery(
             NANOCLAW_IS_MAIN: containerInput.isMain ? '1' : '0',
           },
         },
+        ...(hasGoogleCalendar
+          ? {
+              'google-calendar': {
+                command: 'node',
+                args: [googleCalendarMcpPath],
+              },
+            }
+          : {}),
+        ...(hasAppleReminders
+          ? {
+              'apple-reminders': {
+                command: 'node',
+                args: [appleRemindersMcpPath],
+              },
+            }
+          : {}),
       },
       hooks: {
         PreCompact: [

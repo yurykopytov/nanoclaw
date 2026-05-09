@@ -239,6 +239,13 @@ async function processGroupMessages(chatJid: string): Promise<boolean> {
 
   if (missedMessages.length === 0) return true;
 
+  // Detect thread context: if any triggering message came from a thread,
+  // route responses back to that thread (use the most recent one)
+  const threadTs = missedMessages
+    .slice()
+    .reverse()
+    .find((m) => m.thread_id)?.thread_id;
+
   // For non-main groups, check if trigger is required and present
   if (!isMainGroup && group.requiresTrigger !== false) {
     const triggerPattern = getTriggerPattern(group.trigger);
@@ -279,6 +286,24 @@ async function processGroupMessages(chatJid: string): Promise<boolean> {
     }, IDLE_TIMEOUT);
   };
 
+  // Add a thinking reaction to the last user message
+  const THINKING_EMOJI = 'hourglass_flowing_sand';
+  const lastUserMsg = missedMessages
+    .slice()
+    .reverse()
+    .find((m) => !m.is_from_me && !m.is_bot_message);
+  const thinkingMsgId = lastUserMsg?.id;
+  if (thinkingMsgId) {
+    channel
+      .addReaction?.(chatJid, thinkingMsgId, THINKING_EMOJI)
+      ?.catch((err) =>
+        logger.warn(
+          { chatJid, thinkingMsgId, err },
+          'Failed to add thinking reaction',
+        ),
+      );
+  }
+
   await channel.setTyping?.(chatJid, true);
   let hadError = false;
   let outputSentToUser = false;
@@ -294,7 +319,11 @@ async function processGroupMessages(chatJid: string): Promise<boolean> {
       const text = raw.replace(/<internal>[\s\S]*?<\/internal>/g, '').trim();
       logger.info({ group: group.name }, `Agent output: ${raw.length} chars`);
       if (text) {
-        await channel.sendMessage(chatJid, text);
+        await channel.sendMessage(
+          chatJid,
+          text,
+          threadTs ? { thread_ts: threadTs } : undefined,
+        );
         outputSentToUser = true;
       }
       // Only reset idle timer on actual results, not session-update markers (result: null)
@@ -311,6 +340,11 @@ async function processGroupMessages(chatJid: string): Promise<boolean> {
   });
 
   await channel.setTyping?.(chatJid, false);
+  if (thinkingMsgId) {
+    channel
+      .removeReaction?.(chatJid, thinkingMsgId, THINKING_EMOJI)
+      ?.catch(() => {});
+  }
   if (idleTimer) clearTimeout(idleTimer);
 
   if (output === 'error' || hadError) {

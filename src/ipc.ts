@@ -9,6 +9,7 @@ import { createTask, deleteTask, getTaskById, updateTask } from './db.js';
 import { isValidGroupFolder } from './group-folder.js';
 import { logger } from './logger.js';
 import { RegisteredGroup } from './types.js';
+import { executeRemindersAction } from './apple-reminders.js';
 
 export interface IpcDeps {
   sendMessage: (jid: string, text: string) => Promise<void>;
@@ -144,6 +145,53 @@ export function startIpcWatcher(deps: IpcDeps): void {
         }
       } catch (err) {
         logger.error({ err, sourceGroup }, 'Error reading IPC tasks directory');
+      }
+
+      // Process Apple Reminders requests (IPC bridge: container → host → osascript)
+      const remindersDir = path.join(ipcBaseDir, sourceGroup, 'reminders');
+      try {
+        if (fs.existsSync(remindersDir)) {
+          const requestFiles = fs
+            .readdirSync(remindersDir)
+            .filter((f) => f.endsWith('.request.json'));
+          for (const file of requestFiles) {
+            const filePath = path.join(remindersDir, file);
+            try {
+              const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+              const result = await executeRemindersAction(
+                data.action,
+                data.params || {},
+              );
+              const resultFile = filePath.replace(
+                '.request.json',
+                '.result.json',
+              );
+              fs.writeFileSync(resultFile, result);
+              fs.unlinkSync(filePath);
+            } catch (err) {
+              logger.error(
+                { file, sourceGroup, err },
+                'Error processing Reminders IPC request',
+              );
+              const resultFile = filePath.replace(
+                '.request.json',
+                '.result.json',
+              );
+              fs.writeFileSync(
+                resultFile,
+                JSON.stringify({
+                  error: err instanceof Error ? err.message : String(err),
+                }),
+              );
+              fs.unlinkSync(filePath);
+            }
+          }
+        }
+      } catch (err) {
+        logger.error(
+          { err, sourceGroup },
+          'Error reading IPC reminders directory',
+        );
       }
     }
 
